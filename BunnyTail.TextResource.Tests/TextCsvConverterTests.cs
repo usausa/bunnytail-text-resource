@@ -458,11 +458,11 @@ public sealed class TextCsvConverterTests
 
         // Assert
         Assert.Empty(result.GeneratorDiagnostics);
-        Assert.Contains("public static string Hello =>", result.FirstGeneratedSource, StringComparison.Ordinal);
-        Assert.Contains("public static string Count(object? count) =>", result.FirstGeneratedSource, StringComparison.Ordinal);
-        Assert.Contains("/// <para>Greeting</para>", result.FirstGeneratedSource, StringComparison.Ordinal);
-        Assert.Contains("_ => \"<&\\\"\\\\>\\n\"", result.FirstGeneratedSource, StringComparison.Ordinal);
-        Assert.Contains("1 => \"{波}😀\"", result.FirstGeneratedSource, StringComparison.Ordinal);
+        Assert.Contains("public static string Hello =>", result.SingleGeneratedSource, StringComparison.Ordinal);
+        Assert.Contains("public static string Count(object? count) =>", result.SingleGeneratedSource, StringComparison.Ordinal);
+        Assert.Contains("/// <para>Greeting</para>", result.SingleGeneratedSource, StringComparison.Ordinal);
+        Assert.Contains("_ => \"<&\\\"\\\\>\\n\"", result.SingleGeneratedSource, StringComparison.Ordinal);
+        Assert.Contains("1 => \"{波}😀\"", result.SingleGeneratedSource, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -481,7 +481,7 @@ public sealed class TextCsvConverterTests
 
         // Assert
         Assert.Empty(result.GeneratorDiagnostics);
-        Assert.Contains("/// <summary>こんにちは</summary>", result.FirstGeneratedSource, StringComparison.Ordinal);
+        Assert.Contains("/// <summary>こんにちは</summary>", result.SingleGeneratedSource, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -12,4 +12,5 @@
   "Symbol": { "ja": "<&\"\\>\n", "en": "<&\"\\>\n", "zh-Hant": "\u0041" },
   "Index": { "ja": "索引", "en": "Index", "zh-Hant": "索引" },
   "Find": { "ja": "検索", "en": "Find", "zh-Hant": "尋找" },
+  "class": { "ja": "クラス", "en": "Class", "zh-Hant": "類別" },
 }

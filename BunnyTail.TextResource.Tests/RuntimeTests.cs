@@ -162,7 +162,7 @@ public sealed class RuntimeTests
     {
         // Arrange & Act & Assert
         Assert.Equal(
-            ["HelloWorld", "ItemCount", "Range", "Numbered", "Price", "Escape", "Brace", "Symbol", "Index", "Find"],
+            ["HelloWorld", "ItemCount", "Range", "Numbered", "Price", "Escape", "Brace", "Symbol", "Index", "Find", "class"],
             Messages.Keys);
     }
 
@@ -172,6 +172,17 @@ public sealed class RuntimeTests
         // Arrange & Act & Assert
         RunWith("ja-JP", () => Assert.Equal("ハローワールド", Messages.GetText(nameof(Messages.HelloWorld))));
         RunWith("en-US", () => Assert.Equal("Hello World", Messages.GetText(nameof(Messages.HelloWorld))));
+    }
+
+    [Fact]
+    public void KeywordKeyReturnsText()
+    {
+        // Arrange & Act & Assert
+        RunWith("en-US", () =>
+        {
+            Assert.Equal("Class", Messages.@class);
+            Assert.Equal("Class", Messages.GetText(nameof(Messages.@class)));
+        });
     }
 
     [Fact]

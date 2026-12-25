@@ -101,7 +101,7 @@ internal static class TextResourceSourceBuilder
     {
         if (entry.Parameters.Count == 0)
         {
-            builder.Indent().Append("public static string ").Append(entry.Key).Append(" =>").NewLine();
+            builder.Indent().Append("public static string ").Append(CSharpIdentifier.Escape(entry.Key)).Append(" =>").NewLine();
             builder.IndentLevel++;
             AppendText(builder, entry, ";");
             builder.IndentLevel--;
@@ -110,7 +110,7 @@ internal static class TextResourceSourceBuilder
 
         var parameters = entry.Parameters.Select(static x => CSharpIdentifier.Escape(x)).ToArray();
 
-        builder.Indent().Append("public static string ").Append(entry.Key).Append('(').AppendJoin(parameters.Select(static x => $"object? {x}"), ", ").Append(") =>").NewLine();
+        builder.Indent().Append("public static string ").Append(CSharpIdentifier.Escape(entry.Key)).Append('(').AppendJoin(parameters.Select(static x => $"object? {x}"), ", ").Append(") =>").NewLine();
         builder.IndentLevel++;
         builder.Indent().Append("global::System.String.Format(").NewLine();
         builder.IndentLevel++;

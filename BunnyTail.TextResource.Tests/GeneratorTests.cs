@@ -1,5 +1,6 @@
 namespace BunnyTail.TextResource.Tests;
 
+using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 
 public sealed class GeneratorTests
@@ -96,6 +97,39 @@ public sealed class GeneratorTests
     }
 
     [Fact]
+    public void ClassNameUsedAsNamespaceGeneratesOnlyOtherFile()
+    {
+        // Arrange & Act
+        var sources = GeneratorTestHelper.GetGeneratedSources(
+            ("C:\\App\\Errors.texts.json", MultiLanguageText),
+            ("C:\\App\\Errors\\Validation.texts.json", MultiLanguageText));
+
+        // Assert
+        Assert.Equal("App_Errors_Validation.g.cs", Assert.Single(sources).Key);
+    }
+
+    [Fact]
+    public void UpperCaseFileExtensionGeneratesClass()
+    {
+        // Arrange & Act
+        var sources = GeneratorTestHelper.GetGeneratedSources(("C:\\App\\Messages.TEXTS.JSON", MultiLanguageText));
+
+        // Assert
+        Assert.Equal("App_Messages.g.cs", Assert.Single(sources).Key);
+    }
+
+    [Fact]
+    public void KeywordFileNameGeneratesEscapedClass()
+    {
+        // Arrange & Act
+        var source = Assert.Single(GeneratorTestHelper.GetGeneratedSources(("C:\\App\\class.texts.json", MultiLanguageText)));
+
+        // Assert
+        Assert.Equal("App_class.g.cs", source.Key);
+        Assert.Contains("internal static class @class", source.Value, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void OtherAdditionalFilesAreIgnored()
     {
         // Arrange
@@ -108,6 +142,25 @@ public sealed class GeneratorTests
         // Assert
         Assert.Empty(result.GeneratedSources);
         Assert.Empty(result.GeneratorDiagnostics);
+    }
+
+    // ------------------------------------------------------------
+    // Key
+    // ------------------------------------------------------------
+
+    [Theory]
+    [InlineData("ja,en")]
+    [InlineData(null)]
+    public void KeywordKeyGeneratesEscapedMember(string? languages)
+    {
+        // Arrange & Act
+        var source = GeneratorTestHelper.GetGeneratedSource("""{ "class": "a", "event": "{x}" }""", languages);
+
+        // Assert
+        Assert.Contains("public static string @class =>", source, StringComparison.Ordinal);
+        Assert.Contains("public static string @event(object? x) =>", source, StringComparison.Ordinal);
+        Assert.Contains("\"class\" => \"a\",", source, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"@", source, StringComparison.Ordinal);
     }
 
     // ------------------------------------------------------------
@@ -243,6 +296,31 @@ public sealed class GeneratorTests
 
         // Assert
         Assert.Empty(ids);
+    }
+
+    [Theory]
+    [InlineData("ja")]
+    [InlineData(null)]
+    public void KeywordNamesCompileWithoutWarning(string? languages)
+    {
+        // Arrange
+        var keywords = SyntaxFacts.GetKeywordKinds()
+            .Select(SyntaxFacts.GetText)
+            .Where(static x => !x.StartsWith("__", StringComparison.Ordinal))
+            .ToArray();
+        var text = $$"""{ {{String.Join(", ", keywords.Select(static x => $"\"{x}\": \"a\""))}} }""";
+        var runner = GeneratorTestHelper.CreateRunner(languages);
+        runner.WithAdditionalText(GeneratorTestHelper.MessagesPath, text);
+        foreach (var keyword in keywords)
+        {
+            runner.WithAdditionalText($"C:\\App\\{keyword}.texts.json", """{ "Hello": "a" }""");
+        }
+
+        // Act
+        var diagnostics = runner.GetDiagnosticsAll(GeneratorTestHelper.EmptySource);
+
+        // Assert
+        Assert.DoesNotContain(diagnostics, static x => x.Severity >= DiagnosticSeverity.Warning);
     }
 
     [Fact]

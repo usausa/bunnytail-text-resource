@@ -8,7 +8,6 @@ using System.Text;
 
 using BunnyTail.TextResource.Generator.Models;
 
-using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Diagnostics;
 using Microsoft.CodeAnalysis.Text;
@@ -28,20 +27,6 @@ internal sealed class TextResourceModelBuilder
     private static readonly char[] NamespaceSeparators = ['.'];
 
     private static readonly char[] LanguageSeparators = ['-'];
-
-    private static readonly HashSet<string> ReservedNames = new(StringComparer.Ordinal)
-    {
-        "Keys",
-        "GetText",
-        "GetTextFor",
-        "Equals",
-        "Finalize",
-        "GetHashCode",
-        "GetType",
-        "MemberwiseClone",
-        "ReferenceEquals",
-        "ToString"
-    };
 
     private readonly List<DiagnosticInfo> diagnostics = [];
 
@@ -94,7 +79,7 @@ internal sealed class TextResourceModelBuilder
 
         if (!String.IsNullOrEmpty(value) && !String.Equals(value, "internal", StringComparison.OrdinalIgnoreCase))
         {
-            diagnostics.Add(new DiagnosticInfo(Diagnostics.InvalidAccessibility, (Location?)null, value!));
+            diagnostics.Add(new DiagnosticInfo(Diagnostics.InvalidAccessibility, null, value!));
         }
 
         return "internal";
@@ -113,7 +98,7 @@ internal sealed class TextResourceModelBuilder
             var language = element.Trim();
             if (!IsValidLanguage(language) || languages.Contains(NormalizeLanguage(language)))
             {
-                diagnostics.Add(new DiagnosticInfo(Diagnostics.InvalidLanguages, (Location?)null, language));
+                diagnostics.Add(new DiagnosticInfo(Diagnostics.InvalidLanguages, null, language));
                 continue;
             }
 
@@ -167,7 +152,7 @@ internal sealed class TextResourceModelBuilder
     public static Result<TableModel> BuildTable(TextFileModel file, OptionsModel options)
     {
         var className = GetClassName(file.Path);
-        if (!IsValidMemberName(className))
+        if (!SyntaxFacts.IsValidIdentifier(className) || IsReservedName(className, false))
         {
             return Results.Error<TableModel>(new DiagnosticInfo(Diagnostics.InvalidClassName, CreateFileLocation(file.Path), className));
         }
@@ -192,12 +177,47 @@ internal sealed class TextResourceModelBuilder
         return new Result<TableModel>(table, new EquatableArray<DiagnosticInfo>(builder.diagnostics));
     }
 
-    public static EquatableArray<string> FindDuplicates(ImmutableArray<Result<TableModel>> results) =>
-        new(results
-            .SelectValue()
-            .GroupBy(static x => x.FullName, StringComparer.OrdinalIgnoreCase)
-            .Where(static x => x.Count() > 1)
-            .Select(static x => x.Key));
+    public static EquatableArray<string> FindDuplicates(ImmutableArray<string> fullNames)
+    {
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var duplicates = new List<string>();
+        var lengths = 0L;
+        foreach (var name in fullNames)
+        {
+            lengths |= 1L << name.Length;
+            if (!names.Add(name))
+            {
+                duplicates.Add(name);
+            }
+        }
+
+        var namespaces = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var name in fullNames)
+        {
+            AddNamespace(namespaces, name, lengths);
+        }
+
+        foreach (var name in names)
+        {
+            if (namespaces.Contains(name))
+            {
+                duplicates.Add(name);
+            }
+        }
+
+        return new EquatableArray<string>(duplicates);
+    }
+
+    private static void AddNamespace(HashSet<string> namespaces, string name, long lengths)
+    {
+        for (var length = name.LastIndexOf('.'); length > 0; length = name.LastIndexOf('.', length - 1))
+        {
+            if (((lengths & (1L << length)) != 0) && !namespaces.Add(name.Substring(0, length)))
+            {
+                return;
+            }
+        }
+    }
 
     public static LocationInfo CreateFileLocation(string path) =>
         new(path, default, default);
@@ -208,8 +228,12 @@ internal sealed class TextResourceModelBuilder
         return name.Substring(0, name.Length - FileExtension.Length);
     }
 
-    private static bool IsValidMemberName(string name) =>
-        SyntaxFacts.IsValidIdentifier(name) && (SyntaxFacts.GetKeywordKind(name) == SyntaxKind.None);
+    private static bool IsReservedName(string name, bool isKey) => name switch
+    {
+        "Keys" or "GetText" or "GetTextFor" => true,
+        "Equals" or "Finalize" or "GetHashCode" or "GetType" or "MemberwiseClone" or "ReferenceEquals" or "ToString" => isKey,
+        _ => name.StartsWith("__", StringComparison.Ordinal)
+    };
 
     // ------------------------------------------------------------
     // Namespace
@@ -310,9 +334,8 @@ internal sealed class TextResourceModelBuilder
     }
 
     private bool IsValidKey(string key) =>
-        IsValidMemberName(key) &&
-        !key.StartsWith("__", StringComparison.Ordinal) &&
-        !ReservedNames.Contains(key) &&
+        SyntaxFacts.IsValidIdentifier(key) &&
+        !IsReservedName(key, true) &&
         !String.Equals(key, className, StringComparison.Ordinal);
 
     private void AddSingleLanguageEntry(TextFileEntry entry)

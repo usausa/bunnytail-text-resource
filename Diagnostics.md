@@ -3,9 +3,9 @@
 | ID | Severity | Description | How to fix |
 |---|---|---|---|
 | BTTR0001 | ❌ Error | Text file cannot be read, or is not a JSON object whose values are strings or objects of strings | Fix the text at the reported position |
-| BTTR0002 | ❌ Error | Key is not a C# identifier, is a C# keyword, or is a reserved name (`Keys`, `GetText`, `GetTextFor`, the class name, a member of `object`, or a name starting with `__`) | Rename the key |
+| BTTR0002 | ❌ Error | Key is not a C# identifier, or is a reserved name (`Keys`, `GetText`, `GetTextFor`, the class name, a member of `object`, or a name starting with `__`) | Rename the key |
 | BTTR0003 | ❌ Error | Key, or language in a key, appears more than once | Remove the duplicate |
-| BTTR0004 | ❌ Error | Class name taken from the file name is not a valid identifier, or another text file has the same class name in the same namespace | Rename the file, or move it to another folder |
+| BTTR0004 | ❌ Error | Class name taken from the file name is not a valid identifier, is a reserved name (`Keys`, `GetText`, `GetTextFor`, or a name starting with `__`), or is already used by another text file in the same namespace or by the namespace of another text file | Rename the file, or move it to another folder |
 | BTTR0005 | ❌ Error | `TextResourceLanguages` has an empty element, a duplicate, or an element that is not a language code | Fix `TextResourceLanguages` |
 | BTTR0006 | ❌ Error | Value is written for each language, but `TextResourceLanguages` is not specified | Set `TextResourceLanguages`, or write the value as a string |
 | BTTR0007 | ❌ Error | Text has no value for the first language of `TextResourceLanguages` | Add the value of the first language |

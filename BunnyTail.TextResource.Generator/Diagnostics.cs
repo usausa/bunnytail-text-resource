@@ -38,7 +38,7 @@ internal static class Diagnostics
     public static DiagnosticDescriptor InvalidClassName { get; } = new(
         id: "BTTR0004",
         title: "Invalid class name",
-        messageFormat: "Class name is not valid or is already used. class=[{0}]",
+        messageFormat: "Class name is invalid, reserved, or already used. class=[{0}]",
         category: "Usage",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,

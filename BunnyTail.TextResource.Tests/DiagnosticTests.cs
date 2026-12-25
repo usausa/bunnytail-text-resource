@@ -1,5 +1,6 @@
 namespace BunnyTail.TextResource.Tests;
 
+using System.Globalization;
 using System.Reflection;
 
 using BunnyTail.TextResource.Generator;
@@ -75,7 +76,7 @@ public sealed class DiagnosticTests
     [InlineData("")]
     [InlineData("1Hello")]
     [InlineData("Hello-World")]
-    [InlineData("class")]
+    [InlineData("@class")]
     [InlineData("Keys")]
     [InlineData("GetText")]
     [InlineData("GetTextFor")]
@@ -110,6 +111,9 @@ public sealed class DiagnosticTests
     [InlineData("System")]
     [InlineData("var")]
     [InlineData("key")]
+    [InlineData("keys")]
+    [InlineData("equals")]
+    [InlineData("class")]
     [InlineData("名前")]
     public void Bttr0002ValidKeyEmitsNoDiagnostic(string key)
     {
@@ -121,6 +125,16 @@ public sealed class DiagnosticTests
 
         // Assert
         Assert.Empty(diagnostics);
+    }
+
+    [Fact]
+    public void Bttr0002KeywordClassNameAsKeyEmitsDiagnostic()
+    {
+        // Arrange & Act
+        var diagnostics = GeneratorTestHelper.GetDiagnostics("""{ "class": { "ja": "a", "en": "b" } }""", path: "C:\\App\\class.texts.json");
+
+        // Assert
+        Assert.Equal("BTTR0002", Assert.Single(diagnostics).Id);
     }
 
     [Fact]
@@ -164,16 +178,6 @@ public sealed class DiagnosticTests
     }
 
     [Fact]
-    public void Bttr0004KeywordClassNameEmitsDiagnostic()
-    {
-        // Arrange & Act
-        var diagnostics = GeneratorTestHelper.GetDiagnostics("{ }", path: "C:\\App\\class.texts.json");
-
-        // Assert
-        Assert.Contains(diagnostics, static x => x.Id == "BTTR0004");
-    }
-
-    [Fact]
     public void Bttr0004EmptyClassNameEmitsDiagnostic()
     {
         // Arrange & Act
@@ -181,6 +185,38 @@ public sealed class DiagnosticTests
 
         // Assert
         Assert.Contains(diagnostics, static x => x.Id == "BTTR0004");
+    }
+
+    [Theory]
+    [InlineData("Keys")]
+    [InlineData("GetText")]
+    [InlineData("GetTextFor")]
+    [InlineData("__Language")]
+    [InlineData("__Lookup")]
+    [InlineData("__Draft")]
+    public void Bttr0004ReservedClassNameEmitsDiagnostic(string name)
+    {
+        // Arrange & Act
+        var diagnostics = GeneratorTestHelper.GetDiagnostics("{ }", path: $"C:\\App\\{name}.texts.json");
+
+        // Assert
+        Assert.Contains(diagnostics, static x => x.Id == "BTTR0004");
+    }
+
+    [Theory]
+    [InlineData("Equals")]
+    [InlineData("ToString")]
+    [InlineData("KEYS")]
+    [InlineData("_Messages")]
+    [InlineData("My__Messages")]
+    [InlineData("class")]
+    public void Bttr0004ValidClassNameEmitsNoDiagnostic(string name)
+    {
+        // Arrange & Act
+        var diagnostics = GeneratorTestHelper.GetDiagnostics("{ }", path: $"C:\\App\\{name}.texts.json");
+
+        // Assert
+        Assert.Empty(diagnostics);
     }
 
     [Fact]
@@ -199,12 +235,149 @@ public sealed class DiagnosticTests
     }
 
     [Fact]
+    public void Bttr0004DuplicateClassNameInDifferentCaseEmitsDiagnostic()
+    {
+        // Arrange
+        var runner = GeneratorTestHelper.CreateRunner()
+            .WithAdditionalText("C:\\App\\A\\Messages.texts.json", "{ }")
+            .WithAdditionalText("C:\\App\\A\\messages.texts.json", "{ }");
+
+        // Act
+        var diagnostics = runner.GetDiagnostics(GeneratorTestHelper.EmptySource);
+
+        // Assert
+        Assert.Equal(2, diagnostics.Count(static x => x.Id == "BTTR0004"));
+    }
+
+    [Fact]
     public void Bttr0004SameNameInOtherNamespaceEmitsNoDiagnostic()
     {
         // Arrange
         var runner = GeneratorTestHelper.CreateRunner()
             .WithAdditionalText("C:\\App\\A\\Messages.texts.json", "{ }")
             .WithAdditionalText("C:\\App\\B\\Messages.texts.json", "{ }");
+
+        // Act
+        var diagnostics = runner.GetDiagnostics(GeneratorTestHelper.EmptySource);
+
+        // Assert
+        Assert.Empty(diagnostics);
+    }
+
+    [Theory]
+    [InlineData("C:\\App\\Errors\\Validation.texts.json")]
+    [InlineData("C:\\App\\Errors\\Sub\\Validation.texts.json")]
+    [InlineData("C:\\App\\Errors\\Sub\\Detail\\Validation.texts.json")]
+    [InlineData("C:\\App\\Errors.Sub\\Validation.texts.json")]
+    public void Bttr0004ClassNameUsedAsNamespaceEmitsDiagnostic(string path)
+    {
+        // Arrange
+        var runner = GeneratorTestHelper.CreateRunner()
+            .WithAdditionalText("C:\\App\\Errors.texts.json", "{ }")
+            .WithAdditionalText(path, "{ }");
+
+        // Act
+        var diagnostic = Assert.Single(runner.GetDiagnostics(GeneratorTestHelper.EmptySource));
+
+        // Assert
+        Assert.Equal("BTTR0004", diagnostic.Id);
+        Assert.Contains("class=[Errors]", diagnostic.GetMessage(CultureInfo.InvariantCulture), StringComparison.Ordinal);
+        Assert.Equal("C:\\App\\Errors.texts.json", diagnostic.Location.GetLineSpan().Path);
+    }
+
+    [Fact]
+    public void Bttr0004GlobalClassNameUsedAsNamespaceEmitsDiagnostic()
+    {
+        // Arrange
+        var runner = GeneratorTestHelper.CreateRunner()
+            .WithGlobalOption("build_property.RootNamespace", string.Empty)
+            .WithAdditionalText("C:\\App\\Errors.texts.json", "{ }")
+            .WithAdditionalText("C:\\App\\Errors\\Validation.texts.json", "{ }");
+
+        // Act
+        var diagnostic = Assert.Single(runner.GetDiagnostics(GeneratorTestHelper.EmptySource));
+
+        // Assert
+        Assert.Equal("BTTR0004", diagnostic.Id);
+        Assert.Equal("C:\\App\\Errors.texts.json", diagnostic.Location.GetLineSpan().Path);
+    }
+
+    [Fact]
+    public void Bttr0004KeywordClassNameUsedAsNamespaceEmitsDiagnostic()
+    {
+        // Arrange
+        var runner = GeneratorTestHelper.CreateRunner()
+            .WithAdditionalText("C:\\App\\class.texts.json", "{ }")
+            .WithAdditionalText("C:\\App\\class\\Messages.texts.json", "{ }");
+
+        // Act
+        var diagnostic = Assert.Single(runner.GetDiagnostics(GeneratorTestHelper.EmptySource));
+
+        // Assert
+        Assert.Equal("BTTR0004", diagnostic.Id);
+        Assert.Equal("C:\\App\\class.texts.json", diagnostic.Location.GetLineSpan().Path);
+    }
+
+    [Fact]
+    public void Bttr0004LongClassNameUsedAsNamespaceEmitsDiagnostic()
+    {
+        // Arrange
+        var folder = $"C:\\App\\{new string('A', 64)}";
+        var runner = GeneratorTestHelper.CreateRunner()
+            .WithAdditionalText($"{folder}\\Errors.texts.json", "{ }")
+            .WithAdditionalText($"{folder}\\Errors\\Validation.texts.json", "{ }");
+
+        // Act
+        var diagnostic = Assert.Single(runner.GetDiagnostics(GeneratorTestHelper.EmptySource));
+
+        // Assert
+        Assert.Equal("BTTR0004", diagnostic.Id);
+        Assert.Equal($"{folder}\\Errors.texts.json", diagnostic.Location.GetLineSpan().Path);
+    }
+
+    [Fact]
+    public void Bttr0004KeepsOtherDiagnostics()
+    {
+        // Arrange
+        var runner = GeneratorTestHelper.CreateRunner()
+            .WithAdditionalText("C:\\App\\Errors.texts.json", """{ "Hello": { "ja": "a" } }""")
+            .WithAdditionalText("C:\\App\\Errors\\Validation.texts.json", "{ }");
+
+        // Act
+        var diagnostics = runner.GetDiagnostics(GeneratorTestHelper.EmptySource);
+
+        // Assert
+        Assert.Equal(2, diagnostics.Count);
+        Assert.Contains(diagnostics, static x => x.Id == "BTTR0004");
+        Assert.Contains(diagnostics, static x => x.Id == "BTTR0008");
+    }
+
+    [Fact]
+    public void Bttr0004InvalidAndUsedClassNamesEmitDiagnostics()
+    {
+        // Arrange
+        var runner = GeneratorTestHelper.CreateRunner()
+            .WithAdditionalText("C:\\App\\My-Messages.texts.json", "{ }")
+            .WithAdditionalText("C:\\App\\Errors.texts.json", "{ }")
+            .WithAdditionalText("C:\\App\\Errors\\Validation.texts.json", "{ }");
+
+        // Act
+        var diagnostics = runner.GetDiagnostics(GeneratorTestHelper.EmptySource);
+
+        // Assert
+        Assert.Equal(2, diagnostics.Count(static x => x.Id == "BTTR0004"));
+    }
+
+    [Theory]
+    [InlineData("C:\\App\\ERRORS.texts.json")]
+    [InlineData("C:\\App\\Err.texts.json")]
+    [InlineData("C:\\App\\Errors\\Errors.texts.json")]
+    public void Bttr0004ClassNameNotUsedAsNamespaceEmitsNoDiagnostic(string path)
+    {
+        // Arrange
+        var runner = GeneratorTestHelper.CreateRunner()
+            .WithAdditionalText(path, "{ }")
+            .WithAdditionalText("C:\\App\\Errors\\Validation.texts.json", "{ }");
 
         // Act
         var diagnostics = runner.GetDiagnostics(GeneratorTestHelper.EmptySource);
@@ -254,7 +427,7 @@ public sealed class DiagnosticTests
         var diagnostics = GeneratorTestHelper.CreateRunner("ja,ja").GetDiagnostics(GeneratorTestHelper.EmptySource);
 
         // Assert
-        Assert.Contains(diagnostics, static x => x.Id == "BTTR0005");
+        Assert.Equal("BTTR0005", Assert.Single(diagnostics).Id);
     }
 
     [Fact]

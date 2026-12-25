@@ -1,7 +1,9 @@
 namespace BunnyTail.TextResource.Generator;
 
 using System;
+using System.Collections.Immutable;
 using System.Linq;
+using System.Threading;
 
 using BunnyTail.TextResource.Generator.Models;
 
@@ -21,41 +23,52 @@ public sealed class TextResourceGenerator : IIncrementalGenerator
         var options = context.AnalyzerConfigOptionsProvider
             .Select(static (provider, _) => TextResourceModelBuilder.BuildOptions(provider.GlobalOptions));
 
-        context.RegisterSourceOutput(options, static (spc, model) => spc.ReportDiagnostics(model.Diagnostics));
+        context.RegisterSourceOutput(options.SelectMany(static (model, _) => model.Diagnostics), static (spc, info) => ReportDiagnostic(spc, info));
 
         var tables = context.AdditionalTextsProvider
-            .Where(static file => file.Path.EndsWith(TextResourceModelBuilder.FileExtension, StringComparison.OrdinalIgnoreCase))
-            .Select(static (file, token) => new TextFileModel(file.Path, file.GetText(token)?.ToString()))
+            .SelectMany(static (file, token) => SelectFile(file, token))
             .Combine(options)
             .Select(static (pair, _) => TextResourceModelBuilder.BuildTable(pair.Left, pair.Right));
 
         var duplicates = tables
+            .SelectMany(static (result, _) => SelectFullName(result))
             .Collect()
-            .Select(static (results, _) => TextResourceModelBuilder.FindDuplicates(results));
+            .Select(static (names, _) => TextResourceModelBuilder.FindDuplicates(names));
 
-        context.RegisterSourceOutput(tables.Combine(duplicates), static (spc, pair) => Execute(spc, pair.Left, pair.Right));
+        var targets = tables.Combine(duplicates);
+        context.RegisterSourceOutput(targets.SelectMany(static (pair, _) => SelectDiagnostics(pair.Left, pair.Right)), static (spc, info) => ReportDiagnostic(spc, info));
+        context.RegisterSourceOutput(targets.SelectMany(static (pair, _) => SelectTable(pair.Left, pair.Right)), static (spc, table) => Execute(spc, table));
     }
 
     // ------------------------------------------------------------
     // Generator
     // ------------------------------------------------------------
 
-    private static void Execute(SourceProductionContext context, Result<TableModel> result, EquatableArray<string> duplicates)
+    private static ImmutableArray<TextFileModel> SelectFile(AdditionalText file, CancellationToken token) =>
+        file.Path.EndsWith(TextResourceModelBuilder.FileExtension, StringComparison.OrdinalIgnoreCase)
+            ? [new TextFileModel(file.Path, file.GetText(token)?.ToString())]
+            : [];
+
+    private static ImmutableArray<string> SelectFullName(Result<TableModel> result) =>
+        result.HasValue ? [result.Value.FullName] : [];
+
+    private static bool IsDuplicate(TableModel table, EquatableArray<string> duplicates) =>
+        (duplicates.Count > 0) && duplicates.Contains(table.FullName, StringComparer.OrdinalIgnoreCase);
+
+    private static ImmutableArray<DiagnosticInfo> SelectDiagnostics(Result<TableModel> result, EquatableArray<string> duplicates) =>
+        result.HasValue && IsDuplicate(result.Value, duplicates)
+            ? [.. result.Diagnostics, new DiagnosticInfo(Diagnostics.InvalidClassName, TextResourceModelBuilder.CreateFileLocation(result.Value.Path), result.Value.ClassName)]
+            : ImmutableArray.Create<DiagnosticInfo>(result.Diagnostics);
+
+    private static void ReportDiagnostic(SourceProductionContext context, DiagnosticInfo diagnostic) =>
+        context.ReportDiagnostic(diagnostic.ToDiagnostic(null));
+
+    private static ImmutableArray<TableModel> SelectTable(Result<TableModel> result, EquatableArray<string> duplicates) =>
+        result.HasValue && !IsDuplicate(result.Value, duplicates) ? [result.Value] : [];
+
+    private static void Execute(SourceProductionContext context, TableModel table)
     {
-        context.ReportDiagnostics(result.Diagnostics);
-
-        if (!result.HasValue)
-        {
-            return;
-        }
-
-        var table = result.Value;
-        if (duplicates.Contains(table.FullName, StringComparer.OrdinalIgnoreCase))
-        {
-            context.ReportDiagnostic(new DiagnosticInfo(Diagnostics.InvalidClassName, TextResourceModelBuilder.CreateFileLocation(table.Path), table.ClassName));
-            return;
-        }
-
-        context.AddSource(HintNameBuilder.Build(table.Namespace, table.ClassName), TextResourceSourceBuilder.Build(table));
+        using var builder = TextResourceSourceBuilder.Build(table);
+        context.AddSource(HintNameBuilder.Build(table.Namespace, table.ClassName), builder);
     }
 }
