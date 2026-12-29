@@ -126,7 +126,7 @@ public sealed class ConvertCommandTests : IDisposable
         var exitCode = await RunAsync(directory);
 
         // Assert
-        Assert.Equal(-1, exitCode);
+        Assert.Equal(1, exitCode);
         Assert.Equal("existing", await File.ReadAllTextAsync(bad, TestContext.Current.CancellationToken));
         Assert.True(File.Exists(Path.Combine(directory, "Good.texts.json")));
     }
@@ -138,6 +138,6 @@ public sealed class ConvertCommandTests : IDisposable
         var exitCode = await RunAsync(directory);
 
         // Assert
-        Assert.Equal(-1, exitCode);
+        Assert.Equal(1, exitCode);
     }
 }

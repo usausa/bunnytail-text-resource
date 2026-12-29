@@ -90,6 +90,6 @@ ItemCount,{count} 件,{count} items,
 
 - The first column is `key`. The other columns are languages and `$comment`. Other columns starting with `$` are ignored
 - For a single language, use `key,$text`
-- An empty cell means no value
+- An empty cell means no value. In the `$text` column it is an error
 - The encoding is UTF-8. In Excel, save as `CSV UTF-8`
 - Excel changes values that look like numbers, dates or formulas when it opens a CSV (`1-2`, `001`, `-{0}`). Check the difference in the JSON

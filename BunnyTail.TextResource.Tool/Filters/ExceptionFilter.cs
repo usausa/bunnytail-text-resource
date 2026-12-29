@@ -22,7 +22,7 @@ public sealed class ExceptionFilter : ICommandFilter
         {
             log.ErrorUnknownException(ex, context.CommandType.Name);
 
-            context.ExitCode = -1;
+            context.ExitCode = 1;
         }
 #pragma warning restore CA1031
     }

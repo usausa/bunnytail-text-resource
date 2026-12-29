@@ -16,7 +16,7 @@ public sealed class ConvertCommand : ICommandHandler
         if (files.Count == 0)
         {
             OutputWriter.WriteError($"CSV file is not found. path=[{TargetPath}]");
-            context.ExitCode = -1;
+            context.ExitCode = 1;
             return;
         }
 
@@ -30,7 +30,7 @@ public sealed class ConvertCommand : ICommandHandler
                     OutputWriter.WriteError(error);
                 }
 
-                context.ExitCode = -1;
+                context.ExitCode = 1;
                 continue;
             }
 

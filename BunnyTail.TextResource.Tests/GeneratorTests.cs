@@ -163,6 +163,39 @@ public sealed class GeneratorTests
         Assert.DoesNotContain("\"@", source, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void GetTextFindsEachKeyOfLargeTable()
+    {
+        // Arrange
+        const string source =
+            """
+            using System.Globalization;
+            using System.Linq;
+
+            using App.Resources;
+
+            public static class Program
+            {
+                public static string?[] Run(string culture) =>
+                    [.. Messages.Keys.Select(x => Messages.GetTextFor(x, CultureInfo.GetCultureInfo(culture)))];
+            }
+            """;
+        var numbers = Enumerable.Range(1, 200).ToList();
+        var text = $"{{ {String.Join(", ", numbers.Select(static x => $"\"Key{x}\": {{ \"ja\": \"値{x}\", \"en\": \"Value{x}\" }}"))} }}";
+
+        // Act
+        var run = GeneratorTestHelper.CreateRunner()
+            .WithAdditionalText(GeneratorTestHelper.MessagesPath, text)
+            .Run(source)
+            .LoadAssembly()
+            .GetType("Program")!
+            .GetMethod("Run")!;
+
+        // Assert
+        Assert.Equal(numbers.Select(static x => $"値{x}"), (string?[])run.Invoke(null, ["ja"])!);
+        Assert.Equal(numbers.Select(static x => $"Value{x}"), (string?[])run.Invoke(null, ["en"])!);
+    }
+
     // ------------------------------------------------------------
     // Multi language
     // ------------------------------------------------------------

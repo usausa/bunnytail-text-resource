@@ -6,5 +6,5 @@ public static class OutputWriter
         Console.WriteLine($"OK {message}");
 
     public static void WriteError(string message) =>
-        Console.WriteLine($"NG: {message}");
+        Console.Error.WriteLine($"NG: {message}");
 }

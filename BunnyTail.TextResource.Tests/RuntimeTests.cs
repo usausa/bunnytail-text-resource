@@ -65,6 +65,33 @@ public sealed class RuntimeTests
         });
     }
 
+    [Fact]
+    public void ThreadsReadTextOfTheirOwnCulture()
+    {
+        // Arrange
+        var mismatches = 0;
+        var threads = new[] { ("ja-JP", "検索"), ("en-US", "Find"), ("zh-Hant", "尋找") }
+            .Select(x => new Thread(() =>
+            {
+                CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(x.Item1);
+                for (var i = 0; i < 1_000_000; i++)
+                {
+                    if (Messages.Find != x.Item2)
+                    {
+                        Interlocked.Increment(ref mismatches);
+                    }
+                }
+            }))
+            .ToList();
+
+        // Act
+        threads.ForEach(static x => x.Start());
+        threads.ForEach(static x => x.Join());
+
+        // Assert
+        Assert.Equal(0, mismatches);
+    }
+
     // ------------------------------------------------------------
     // Format
     // ------------------------------------------------------------
