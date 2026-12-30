@@ -58,7 +58,7 @@ public sealed class PipelineCacheTests
 
         // Assert
         Assert.Contains(result.Diagnostics, static x => x.Id == "BTTR0005");
-        Assert.Contains(result.Diagnostics, static x => x.Id == "BTTR0008");
+        Assert.Contains(result.Diagnostics, static x => x.Id == "BTTR0011");
         Assert.Contains(WellKnownGeneratorInputs.AdditionalTexts, result.TrackedSteps.Keys);
         Assert.DoesNotContain(WellKnownGeneratorInputs.Compilation, result.TrackedSteps.Keys);
     }
