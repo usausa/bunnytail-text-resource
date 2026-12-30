@@ -497,7 +497,7 @@ public sealed class TextCsvConverterTests
         var diagnostics = GeneratorTestHelper.GetDiagnostics(json);
 
         // Assert
-        Assert.Contains(diagnostics, static x => (x.Id == "BTTR0011") && (x.Severity == DiagnosticSeverity.Warning));
-        Assert.Contains(diagnostics, static x => x.Id == "BTTR0007");
+        Assert.Contains(diagnostics, static x => (x.Id == "BTTR0010") && (x.Severity == DiagnosticSeverity.Warning));
+        Assert.Contains(diagnostics, static x => x.Id == "BTTR0008");
     }
 }

@@ -349,7 +349,7 @@ public sealed class DiagnosticTests
         // Assert
         Assert.Equal(2, diagnostics.Count);
         Assert.Contains(diagnostics, static x => x.Id == "BTTR0004");
-        Assert.Contains(diagnostics, static x => x.Id == "BTTR0011");
+        Assert.Contains(diagnostics, static x => x.Id == "BTTR0010");
     }
 
     [Fact]
@@ -441,53 +441,53 @@ public sealed class DiagnosticTests
     }
 
     [Fact]
-    public void Bttr0007DefaultLanguageMissingEmitsDiagnostic()
-    {
-        // Arrange & Act
-        var diagnostics = GeneratorTestHelper.GetDiagnostics("""{ "Hello": { "en": "a" } }""");
-
-        // Assert
-        Assert.Contains(diagnostics, static x => x.Id == "BTTR0007");
-    }
-
-    [Fact]
-    public void Bttr0011TranslationMissingEmitsDiagnostic()
-    {
-        // Arrange & Act
-        var diagnostics = GeneratorTestHelper.GetDiagnostics("""{ "Hello": { "ja": "a" } }""");
-
-        // Assert
-        Assert.Contains(diagnostics, static x => (x.Id == "BTTR0011") && (x.Severity == DiagnosticSeverity.Warning));
-    }
-
-    [Fact]
-    public void Bttr0011StringValueEmitsDiagnosticForOtherLanguages()
-    {
-        // Arrange & Act
-        var diagnostics = GeneratorTestHelper.GetDiagnostics("""{ "Hello": "a" }""", "ja,en,fr");
-
-        // Assert
-        Assert.Equal(2, diagnostics.Count(static x => x.Id == "BTTR0011"));
-    }
-
-    [Fact]
-    public void Bttr0012UnknownLanguageEmitsDiagnostic()
+    public void Bttr0007UnknownLanguageEmitsDiagnostic()
     {
         // Arrange & Act
         var diagnostics = GeneratorTestHelper.GetDiagnostics("""{ "Hello": { "ja": "a", "en": "b", "jp": "c" } }""");
 
         // Assert
-        Assert.Contains(diagnostics, static x => (x.Id == "BTTR0012") && (x.Severity == DiagnosticSeverity.Warning));
+        Assert.Contains(diagnostics, static x => (x.Id == "BTTR0007") && (x.Severity == DiagnosticSeverity.Warning));
     }
 
     [Fact]
-    public void Bttr0012LanguageCaseIsNormalized()
+    public void Bttr0007LanguageCaseIsNormalized()
     {
         // Arrange & Act
         var diagnostics = GeneratorTestHelper.GetDiagnostics("""{ "Hello": { "JA": "a", "zh-hant": "b" } }""", "ja,zh-Hant");
 
         // Assert
         Assert.Empty(diagnostics);
+    }
+
+    [Fact]
+    public void Bttr0008DefaultLanguageMissingEmitsDiagnostic()
+    {
+        // Arrange & Act
+        var diagnostics = GeneratorTestHelper.GetDiagnostics("""{ "Hello": { "en": "a" } }""");
+
+        // Assert
+        Assert.Contains(diagnostics, static x => x.Id == "BTTR0008");
+    }
+
+    [Fact]
+    public void Bttr0010TranslationMissingEmitsDiagnostic()
+    {
+        // Arrange & Act
+        var diagnostics = GeneratorTestHelper.GetDiagnostics("""{ "Hello": { "ja": "a" } }""");
+
+        // Assert
+        Assert.Contains(diagnostics, static x => (x.Id == "BTTR0010") && (x.Severity == DiagnosticSeverity.Warning));
+    }
+
+    [Fact]
+    public void Bttr0010StringValueEmitsDiagnosticForOtherLanguages()
+    {
+        // Arrange & Act
+        var diagnostics = GeneratorTestHelper.GetDiagnostics("""{ "Hello": "a" }""", "ja,en,fr");
+
+        // Assert
+        Assert.Equal(2, diagnostics.Count(static x => x.Id == "BTTR0010"));
     }
 
     // ------------------------------------------------------------
@@ -514,13 +514,13 @@ public sealed class DiagnosticTests
     [InlineData("{a,1000000}")]
     [InlineData("{1000000}")]
     [InlineData("{0} {a}")]
-    public void Bttr0008InvalidPlaceholderEmitsDiagnostic(string value)
+    public void Bttr0009InvalidPlaceholderEmitsDiagnostic(string value)
     {
         // Arrange & Act
         var diagnostics = GeneratorTestHelper.GetDiagnostics($$"""{ "Hello": "{{value}}" }""", null);
 
         // Assert
-        Assert.Contains(diagnostics, static x => x.Id == "BTTR0008");
+        Assert.Contains(diagnostics, static x => x.Id == "BTTR0009");
     }
 
     [Theory]
@@ -541,7 +541,7 @@ public sealed class DiagnosticTests
     [InlineData("{class}")]
     [InlineData("{key}")]
     [InlineData("{名前}")]
-    public void Bttr0008ValidPlaceholderEmitsNoDiagnostic(string value)
+    public void Bttr0009ValidPlaceholderEmitsNoDiagnostic(string value)
     {
         // Arrange & Act
         var diagnostics = GeneratorTestHelper.GetDiagnostics($$"""{ "Hello": "{{value}}" }""", null);
@@ -551,7 +551,7 @@ public sealed class DiagnosticTests
     }
 
     [Fact]
-    public void Bttr0008InvalidTranslationKeepsMember()
+    public void Bttr0009InvalidTranslationKeepsMember()
     {
         // Arrange
         const string text = """{ "Hello": { "ja": "{a}", "en": "{" } }""";
@@ -561,7 +561,7 @@ public sealed class DiagnosticTests
         var source = GeneratorTestHelper.GetGeneratedSource(text);
 
         // Assert
-        Assert.Contains(diagnostics, static x => x.Id == "BTTR0008");
+        Assert.Contains(diagnostics, static x => x.Id == "BTTR0009");
         Assert.Contains("public static string Hello(object? a)", source, StringComparison.Ordinal);
     }
 
@@ -572,20 +572,20 @@ public sealed class DiagnosticTests
     [InlineData("{a} {b}", "{a}")]
     [InlineData("{a}", "{0}")]
     [InlineData("{0}", "{1}")]
-    public void Bttr0009PlaceholderMismatchEmitsDiagnostic(string first, string second)
+    public void Bttr0011PlaceholderMismatchEmitsDiagnostic(string first, string second)
     {
         // Arrange & Act
         var diagnostics = GeneratorTestHelper.GetDiagnostics($$"""{ "Hello": { "ja": "{{first}}", "en": "{{second}}" } }""");
 
         // Assert
-        Assert.Contains(diagnostics, static x => x.Id == "BTTR0009");
+        Assert.Contains(diagnostics, static x => x.Id == "BTTR0011");
     }
 
     [Theory]
     [InlineData("{a} {b}", "{b} {a}")]
     [InlineData("{a}", "{a:N0}")]
     [InlineData("{0} {1}", "{1} {0}")]
-    public void Bttr0009SamePlaceholdersEmitsNoDiagnostic(string first, string second)
+    public void Bttr0011SamePlaceholdersEmitsNoDiagnostic(string first, string second)
     {
         // Arrange & Act
         var diagnostics = GeneratorTestHelper.GetDiagnostics($$"""{ "Hello": { "ja": "{{first}}", "en": "{{second}}" } }""");
@@ -599,13 +599,13 @@ public sealed class DiagnosticTests
     // ------------------------------------------------------------
 
     [Fact]
-    public void Bttr0010InvalidAccessibilityEmitsDiagnostic()
+    public void Bttr0012InvalidAccessibilityEmitsDiagnostic()
     {
         // Arrange & Act
         var diagnostics = GeneratorTestHelper.CreateRunner(accessibility: "protected").GetDiagnostics(GeneratorTestHelper.EmptySource);
 
         // Assert
-        Assert.Contains(diagnostics, static x => x.Id == "BTTR0010");
+        Assert.Contains(diagnostics, static x => x.Id == "BTTR0012");
     }
 
     [Theory]
@@ -613,7 +613,7 @@ public sealed class DiagnosticTests
     [InlineData("public")]
     [InlineData("Public")]
     [InlineData("internal")]
-    public void Bttr0010ValidAccessibilityEmitsNoDiagnostic(string accessibility)
+    public void Bttr0012ValidAccessibilityEmitsNoDiagnostic(string accessibility)
     {
         // Arrange & Act
         var diagnostics = GeneratorTestHelper.CreateRunner(accessibility: accessibility).GetDiagnostics(GeneratorTestHelper.EmptySource);

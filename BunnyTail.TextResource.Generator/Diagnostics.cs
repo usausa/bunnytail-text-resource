@@ -64,8 +64,16 @@ internal static class Diagnostics
         isEnabledByDefault: true,
         customTags: DiagnosticTags.NotSuppressible);
 
-    public static DiagnosticDescriptor DefaultLanguageMissing { get; } = new(
+    public static DiagnosticDescriptor UnknownLanguage { get; } = new(
         id: "BTTR0007",
+        title: "Unknown language",
+        messageFormat: "Language is not in the language list. key=[{0}], language=[{1}]",
+        category: "Usage",
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true);
+
+    public static DiagnosticDescriptor DefaultLanguageMissing { get; } = new(
+        id: "BTTR0008",
         title: "Default language missing",
         messageFormat: "Text has no value for the default language. key=[{0}], language=[{1}]",
         category: "Usage",
@@ -74,7 +82,7 @@ internal static class Diagnostics
         customTags: DiagnosticTags.NotSuppressible);
 
     public static DiagnosticDescriptor InvalidPlaceholder { get; } = new(
-        id: "BTTR0008",
+        id: "BTTR0009",
         title: "Invalid placeholder",
         messageFormat: "Text has an invalid placeholder. key=[{0}], language=[{1}]",
         category: "Usage",
@@ -82,8 +90,18 @@ internal static class Diagnostics
         isEnabledByDefault: true,
         customTags: DiagnosticTags.NotSuppressible);
 
+    // Placeholder
+
+    public static DiagnosticDescriptor TranslationMissing { get; } = new(
+        id: "BTTR0010",
+        title: "Translation missing",
+        messageFormat: "Text has no value for the language. key=[{0}], language=[{1}]",
+        category: "Usage",
+        defaultSeverity: DiagnosticSeverity.Warning,
+        isEnabledByDefault: true);
+
     public static DiagnosticDescriptor PlaceholderMismatch { get; } = new(
-        id: "BTTR0009",
+        id: "BTTR0011",
         title: "Placeholder mismatch",
         messageFormat: "Placeholders differ from the default language. key=[{0}], language=[{1}]",
         category: "Usage",
@@ -91,32 +109,14 @@ internal static class Diagnostics
         isEnabledByDefault: true,
         customTags: DiagnosticTags.NotSuppressible);
 
-    // Placeholder
+    // Option
 
     public static DiagnosticDescriptor InvalidAccessibility { get; } = new(
-        id: "BTTR0010",
+        id: "BTTR0012",
         title: "Invalid accessibility",
         messageFormat: "Accessibility is not public or internal. accessibility=[{0}]",
         category: "Usage",
         defaultSeverity: DiagnosticSeverity.Error,
         isEnabledByDefault: true,
         customTags: DiagnosticTags.NotSuppressible);
-
-    public static DiagnosticDescriptor TranslationMissing { get; } = new(
-        id: "BTTR0011",
-        title: "Translation missing",
-        messageFormat: "Text has no value for the language. key=[{0}], language=[{1}]",
-        category: "Usage",
-        defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
-
-    // Option
-
-    public static DiagnosticDescriptor UnknownLanguage { get; } = new(
-        id: "BTTR0012",
-        title: "Unknown language",
-        messageFormat: "Language is not in the language list. key=[{0}], language=[{1}]",
-        category: "Usage",
-        defaultSeverity: DiagnosticSeverity.Warning,
-        isEnabledByDefault: true);
 }
